@@ -7,6 +7,7 @@ const {
   normalizeMode,
   writeDefaultMode,
 } = require('./steward-config');
+const { getStewardInstructions } = require('./steward-instructions');
 const { readMode, setMode, writeHookOutput } = require('./steward-runtime');
 
 let input = '';
@@ -23,9 +24,11 @@ function finish() {
   try {
     const data = JSON.parse(input.replace(/^\uFEFF/, ''));
     const prompt = String(data.prompt || '').trim().toLowerCase();
+    const sessionId = typeof data.session_id === 'string' ? data.session_id : '';
+    const activeMode = () => readMode(sessionId) || getDefaultMode();
 
     if (isDeactivationCommand(prompt)) {
-      setMode('off');
+      setMode(sessionId, 'off');
       emit('off', 'STEWARD MODE OFF');
       return;
     }
@@ -38,35 +41,35 @@ function finish() {
     if (argument === 'default') {
       const mode = normalizeMode(parts[2]);
       if (mode) {
-        const activeMode = readMode() || getDefaultMode();
+        const currentMode = activeMode();
         writeDefaultMode(mode);
-        emit(activeMode, 'STEWARD DEFAULT SET — new sessions start in ' + mode + '.');
+        emit(currentMode, 'STEWARD DEFAULT SET — new sessions start in ' + mode + '.');
       } else {
-        emit(readMode() || getDefaultMode(), 'STEWARD USAGE — /steward default normal|build|off');
+        emit(activeMode(), 'STEWARD USAGE — /steward default normal|build|off');
       }
       return;
     }
 
     if (!argument || argument === 'status') {
-      const mode = readMode() || getDefaultMode();
+      const mode = activeMode();
       emit(mode, 'STEWARD MODE ACTIVE — ' + mode);
       return;
     }
 
     const mode = normalizeMode(argument);
     if (!mode) {
-      emit(readMode() || getDefaultMode(), 'STEWARD USAGE — /steward normal|build|off');
+      emit(activeMode(), 'STEWARD USAGE — /steward normal|build|off');
       return;
     }
 
     if (mode === 'off') {
-      setMode('off');
+      setMode(sessionId, 'off');
       emit('off', 'STEWARD MODE OFF');
       return;
     }
 
-    setMode(mode);
-    emit(mode, 'STEWARD MODE CHANGED — ' + mode);
+    setMode(sessionId, mode);
+    emit(mode, 'STEWARD MODE CHANGED — ' + mode + '\n\n' + getStewardInstructions(mode));
   } catch (_) {
     // Hooks are best-effort and must never block a session on malformed input.
   }

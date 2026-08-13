@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 const assert = require('node:assert/strict');
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -8,6 +9,18 @@ const { spawn } = require('child_process');
 
 const root = path.join(__dirname, '..');
 const config = require('../hooks/steward-config');
+
+function sessionState(stateDir, sessionId) {
+  const key = crypto.createHash('sha256').update(sessionId).digest('hex');
+  return path.join(stateDir, '.steward-sessions', `${key}.mode`);
+}
+
+function writeSessionMode(stateDir, sessionId, mode) {
+  const state = sessionState(stateDir, sessionId);
+  fs.mkdirSync(path.dirname(state), { recursive: true });
+  fs.writeFileSync(state, mode);
+  return state;
+}
 
 function run(script, env, input = '') {
   const childEnv = { ...process.env, ...env };
@@ -73,9 +86,14 @@ await withTemp('steward-codex-', async temp => {
     PLUGIN_DATA: pluginData,
     STEWARD_DEFAULT_MODE: 'build',
   };
-  const state = path.join(pluginData, '.steward-active');
+  const sessionId = 'codex-session';
+  const state = sessionState(pluginData, sessionId);
 
-  let result = await run('steward-activate.js', env);
+  let result = await run(
+    'steward-activate.js',
+    env,
+    JSON.stringify({ session_id: sessionId, source: 'startup' }),
+  );
   assert.equal(result.status, 0, result.stderr);
   assert.equal(fs.readFileSync(state, 'utf8'), 'build');
   assert.equal(fs.existsSync(path.join(pluginData, '.ponytail-active')), false);
@@ -83,38 +101,129 @@ await withTemp('steward-codex-', async temp => {
   assert.equal(output.systemMessage, 'STEWARD:BUILD');
   assert.match(output.hookSpecificOutput.additionalContext, /STEWARD MODE ACTIVE — build/);
 
-  result = await run('steward-mode-tracker.js', env, JSON.stringify({ prompt: '@steward normal' }));
+  result = await run(
+    'steward-mode-tracker.js',
+    env,
+    JSON.stringify({ session_id: sessionId, prompt: '@steward normal' }),
+  );
   assert.equal(result.status, 0, result.stderr);
   assert.equal(fs.readFileSync(state, 'utf8'), 'normal');
   output = JSON.parse(result.stdout);
   assert.equal(output.systemMessage, 'STEWARD:NORMAL');
+  assert.match(output.hookSpecificOutput.additionalContext, /STEWARD MODE ACTIVE — normal/);
 
-  result = await run('steward-mode-tracker.js', env, JSON.stringify({ prompt: '@steward' }));
+  result = await run(
+    'steward-mode-tracker.js',
+    env,
+    JSON.stringify({ session_id: sessionId, prompt: '@steward' }),
+  );
   output = JSON.parse(result.stdout);
   assert.match(output.hookSpecificOutput.additionalContext, /STEWARD MODE ACTIVE — normal/);
 
   result = await run(
     'steward-mode-tracker.js',
     { ...env, XDG_CONFIG_HOME: path.join(temp, 'config') },
-    JSON.stringify({ prompt: '@steward default build' }),
+    JSON.stringify({ session_id: sessionId, prompt: '@steward default build' }),
   );
   output = JSON.parse(result.stdout);
   assert.equal(output.systemMessage, 'STEWARD:NORMAL');
   assert.equal(fs.readFileSync(state, 'utf8'), 'normal');
 
-  result = await run('steward-mode-tracker.js', env, JSON.stringify({ prompt: '/ponytail ultra' }));
+  result = await run(
+    'steward-mode-tracker.js',
+    env,
+    JSON.stringify({ session_id: sessionId, prompt: '/ponytail ultra' }),
+  );
   assert.equal(result.stdout, '');
   assert.equal(fs.readFileSync(state, 'utf8'), 'normal');
 
-  result = await run('steward-mode-tracker.js', env, JSON.stringify({ prompt: 'stop steward' }));
+  result = await run(
+    'steward-mode-tracker.js',
+    env,
+    JSON.stringify({ session_id: sessionId, prompt: 'stop steward' }),
+  );
   output = JSON.parse(result.stdout);
   assert.equal(output.systemMessage, 'STEWARD:OFF');
   assert.equal(fs.readFileSync(state, 'utf8'), 'off');
 
-  result = await run('steward-mode-tracker.js', env, JSON.stringify({ prompt: '@steward status' }));
+  result = await run(
+    'steward-mode-tracker.js',
+    env,
+    JSON.stringify({ session_id: sessionId, prompt: '@steward status' }),
+  );
   output = JSON.parse(result.stdout);
   assert.equal(output.systemMessage, 'STEWARD:OFF');
   assert.match(output.hookSpecificOutput.additionalContext, /STEWARD MODE ACTIVE — off/);
+});
+
+await withTemp('steward-sessions-', async temp => {
+  const pluginData = path.join(temp, 'plugin-data');
+  const env = {
+    HOME: temp,
+    USERPROFILE: temp,
+    PLUGIN_DATA: pluginData,
+    STEWARD_DEFAULT_MODE: 'normal',
+  };
+  const sessionA = 'session-a';
+  const sessionB = 'session-b';
+  const sessionC = 'session-c';
+  const input = (sessionId, extra) => JSON.stringify({ session_id: sessionId, ...extra });
+
+  await run('steward-activate.js', env, input(sessionA, { source: 'startup' }));
+  let result = await run(
+    'steward-mode-tracker.js',
+    env,
+    input(sessionA, { prompt: '/steward build' }),
+  );
+  let output = JSON.parse(result.stdout);
+  assert.match(output.hookSpecificOutput.additionalContext, /## Build mode/);
+
+  await run('steward-activate.js', env, input(sessionB, { source: 'startup' }));
+  await run(
+    'steward-mode-tracker.js',
+    env,
+    input(sessionB, { prompt: '/steward off' }),
+  );
+  assert.equal(fs.readFileSync(sessionState(pluginData, sessionA), 'utf8'), 'build');
+  assert.equal(fs.readFileSync(sessionState(pluginData, sessionB), 'utf8'), 'off');
+
+  result = await run('steward-activate.js', env, input(sessionA, { source: 'compact' }));
+  output = JSON.parse(result.stdout);
+  assert.equal(output.systemMessage, 'STEWARD:BUILD');
+  assert.match(output.hookSpecificOutput.additionalContext, /## Build mode/);
+
+  result = await run('steward-activate.js', env, input(sessionA, { source: 'resume' }));
+  output = JSON.parse(result.stdout);
+  assert.equal(output.systemMessage, 'STEWARD:BUILD');
+  assert.equal(fs.readFileSync(sessionState(pluginData, sessionA), 'utf8'), 'build');
+
+  result = await run('steward-activate.js', env, input(sessionB, { source: 'resume' }));
+  output = JSON.parse(result.stdout);
+  assert.equal(output.systemMessage, 'STEWARD:OFF');
+  assert.equal(fs.readFileSync(sessionState(pluginData, sessionB), 'utf8'), 'off');
+
+  result = await run(
+    'steward-subagent.js',
+    env,
+    input(sessionA, { agent_type: 'general-purpose' }),
+  );
+  output = JSON.parse(result.stdout);
+  assert.match(output.hookSpecificOutput.additionalContext, /STEWARD MODE ACTIVE — normal/);
+  assert.doesNotMatch(output.hookSpecificOutput.additionalContext, /## Build mode/);
+
+  result = await run(
+    'steward-subagent.js',
+    env,
+    input(sessionB, { agent_type: 'general-purpose' }),
+  );
+  assert.equal(result.stdout, '');
+
+  await run('steward-activate.js', env, input(sessionC, { source: 'startup' }));
+  assert.equal(fs.readFileSync(sessionState(pluginData, sessionC), 'utf8'), 'normal');
+
+  await run('steward-activate.js', env, input(sessionA, { source: 'clear' }));
+  assert.equal(fs.readFileSync(sessionState(pluginData, sessionA), 'utf8'), 'normal');
+  assert.equal(fs.readFileSync(sessionState(pluginData, sessionB), 'utf8'), 'off');
 });
 
 await withTemp('steward-claude-', async temp => {
@@ -131,6 +240,7 @@ await withTemp('steward-claude-', async temp => {
   assert.equal(fs.readFileSync(path.join(claudeDir, '.steward-active'), 'utf8'), 'normal');
   assert.match(result.stdout, /STEWARD MODE ACTIVE — normal/);
   assert.match(result.stdout, /STATUSLINE SETUP AVAILABLE/);
+  assert.match(result.stdout, /steward-statusline\.js/);
   assert.ok(fs.existsSync(path.join(claudeDir, '.steward-statusline-nudged')));
 
   result = await run('steward-activate.js', env);
@@ -161,6 +271,31 @@ await withTemp('steward-subagent-', async temp => {
   const output = JSON.parse(result.stdout);
   assert.match(output.hookSpecificOutput.additionalContext, /STEWARD MODE ACTIVE — normal/);
   assert.doesNotMatch(output.hookSpecificOutput.additionalContext, /## Build mode/);
+});
+
+await withTemp('steward-statusline-', async temp => {
+  const claudeDir = path.join(temp, '.claude');
+  const env = { HOME: temp, USERPROFILE: temp, CLAUDE_CONFIG_DIR: claudeDir };
+  writeSessionMode(claudeDir, 'status-build', 'build');
+  writeSessionMode(claudeDir, 'status-off', 'off');
+
+  let result = await run(
+    'steward-statusline.js',
+    env,
+    JSON.stringify({ session_id: 'status-build' }),
+  );
+  assert.match(result.stdout, /\[STEWARD:BUILD\]/);
+
+  result = await run(
+    'steward-statusline.js',
+    env,
+    JSON.stringify({ session_id: 'status-off' }),
+  );
+  assert.equal(result.stdout, '');
+
+  fs.writeFileSync(path.join(claudeDir, '.steward-active'), 'normal');
+  result = await run('steward-statusline.js', env);
+  assert.match(result.stdout, /\[STEWARD\]/);
 });
 
 await withTemp('steward-scope-', async temp => {

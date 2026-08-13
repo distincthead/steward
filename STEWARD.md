@@ -13,11 +13,12 @@ policy, not a global brevity style.
 - `build` applies stronger scope pressure during bounded execution only.
 - `off` disables automatic Steward instruction injection.
 
-Select `build` only when the architecture, requirements, and acceptance
-criteria relevant to the task are sufficiently settled. Build mode does not
-narrow discovery or reduce hardening. Do not automatically propagate it to a
-subagent whose task may still require research, design, diagnosis, or
-independent review.
+Enter `build` only through an explicit user command, configured default, or
+parent prompt that also establishes sufficiently settled architecture, scope,
+and acceptance criteria. Never infer build mode merely because a task appears
+bounded. Build mode does not narrow discovery or reduce hardening. Do not
+automatically propagate it to a subagent whose task may still require research,
+design, diagnosis, or independent review.
 
 Reevaluate the task phase on every request. Do not announce or ritualize the
 classification.
@@ -134,8 +135,9 @@ Delegated prompts should distinguish known invariants, selected decisions,
 open questions, acceptance criteria, and approval boundaries.
 
 Use normal mode for research, architectural alternatives, novel algorithms,
-incident diagnosis, security analysis, and independent review. Apply build
-pressure to a worker only when its delegated task is already bounded.
+incident diagnosis, security analysis, and independent review. A parent may
+explicitly apply build pressure to a worker only when its delegated task is
+already bounded.
 
 The orchestrator remains responsible for integrating worker output and
 checking that local simplifications preserve system-level invariants.

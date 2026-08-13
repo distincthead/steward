@@ -55,11 +55,14 @@ await withTemp('steward-uninstall-', async temp => {
   fs.mkdirSync(path.join(configHome, 'ponytail'), { recursive: true });
 
   const stewardState = path.join(claudeDir, '.steward-active');
+  const stewardSessions = path.join(claudeDir, '.steward-sessions');
   const stewardNudge = path.join(claudeDir, '.steward-statusline-nudged');
   const ponytailState = path.join(claudeDir, '.ponytail-active');
   const stewardConfig = path.join(configHome, 'steward', 'config.json');
   const ponytailConfig = path.join(configHome, 'ponytail', 'config.json');
   for (const file of [stewardState, stewardNudge, ponytailState]) fs.writeFileSync(file, 'normal');
+  fs.mkdirSync(stewardSessions);
+  fs.writeFileSync(path.join(stewardSessions, 'session.mode'), 'build');
   fs.writeFileSync(stewardConfig, JSON.stringify({ defaultMode: 'normal' }));
   fs.writeFileSync(ponytailConfig, JSON.stringify({ defaultMode: 'full' }));
 
@@ -79,6 +82,7 @@ await withTemp('steward-uninstall-', async temp => {
   });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(fs.existsSync(stewardState), false);
+  assert.equal(fs.existsSync(stewardSessions), false);
   assert.equal(fs.existsSync(stewardNudge), false);
   assert.equal(fs.existsSync(stewardConfig), false);
   assert.equal(fs.existsSync(ponytailState), true);

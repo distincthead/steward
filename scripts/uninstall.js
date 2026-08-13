@@ -17,8 +17,18 @@ function removeIfExists(filePath, label) {
   }
 }
 
+function removeDirectoryIfExists(directoryPath, label) {
+  try {
+    fs.rmSync(directoryPath, { recursive: true, force: false });
+    console.log(`Removed ${label}: ${directoryPath}`);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
 const claudeDir = getClaudeDir();
 removeIfExists(path.join(claudeDir, '.steward-active'), 'mode state');
+removeDirectoryIfExists(path.join(claudeDir, '.steward-sessions'), 'session mode state');
 removeIfExists(path.join(claudeDir, '.steward-statusline-nudged'), 'statusline hint state');
 removeIfExists(getConfigPath(), 'config file');
 

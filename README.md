@@ -42,9 +42,11 @@ interpretation to that specification.
 | `build` | Stronger scope discipline for bounded implementation whose architecture, scope, and acceptance criteria are settled. |
 | `off` | Disable automatic Steward instruction injection. |
 
-Build mode never reduces hardening. It is deliberately downshifted to normal
-when lifecycle hooks inject Steward into a new subagent; a delegated task must
-establish its own bounded scope before receiving aggressive build pressure.
+Build mode never reduces hardening and is never inferred merely because a task
+looks bounded. Select it explicitly after architecture, scope, and acceptance
+criteria are settled. It is deliberately downshifted to normal when lifecycle
+hooks inject Steward into a new subagent; a parent prompt can explicitly apply
+build pressure when the delegated task is itself bounded.
 
 Use `/steward normal|build|off`; `/steward` reports the current mode. Persist a
 default with `/steward default <mode>`, `STEWARD_DEFAULT_MODE`, or:
@@ -56,6 +58,9 @@ default with `/steward default <mode>`, `STEWARD_DEFAULT_MODE`, or:
 in `~/.config/steward/config.json` (Windows:
 `%APPDATA%\steward\config.json`). Say `stop steward` to deactivate the current
 session.
+
+Claude and Codex modes are isolated by session. Resume and compaction preserve
+the active mode; `/clear` starts fresh from the configured default.
 
 ## Specialist skills
 
@@ -149,9 +154,9 @@ npm ci --prefix steward-mcp
 npm test
 ```
 
-The test suite covers policy alignment, identity isolation, Claude/Codex
-hooks, build-mode subagent downshifting, Pi, MCP, commands, packaging, and
-uninstall behavior.
+The test suite covers policy alignment, identity and concurrent-session
+isolation, resume/compaction persistence, Claude/Codex hooks, build-mode
+subagent downshifting, Pi, MCP, commands, packaging, and uninstall behavior.
 
 ## License and attribution
 

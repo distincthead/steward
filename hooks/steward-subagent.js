@@ -6,14 +6,9 @@
 const { getStewardInstructions } = require('./steward-instructions');
 const { readMode, writeHookOutput } = require('./steward-runtime');
 
-const parentMode = readMode();
-if (!parentMode || parentMode === 'off') process.exit(0);
-
-const subagentMode = parentMode === 'build' ? 'normal' : parentMode;
-
-function inject() {
+function inject(mode) {
   try {
-    writeHookOutput('SubagentStart', subagentMode, getStewardInstructions(subagentMode));
+    writeHookOutput('SubagentStart', mode, getStewardInstructions(mode));
   } catch (_) {}
 }
 
@@ -24,11 +19,6 @@ try {
   }
 } catch (_) {}
 
-if (!matcher) {
-  inject();
-  process.exit(0);
-}
-
 let input = '';
 let done = false;
 
@@ -36,14 +26,20 @@ function finish() {
   if (done) return;
   done = true;
 
-  let agentType = '';
+  let data = {};
   try {
-    const data = JSON.parse(input.replace(/^\uFEFF/, ''));
-    agentType = String(data.agent_type || '').trim();
+    data = JSON.parse(input.replace(/^\uFEFF/, ''));
   } catch (_) {}
 
-  if (agentType && !matcher.test(agentType)) process.exit(0);
-  inject();
+  const agentType = String(data.agent_type || '').trim();
+  if (matcher && agentType && !matcher.test(agentType)) process.exit(0);
+
+  const sessionId = typeof data.session_id === 'string' ? data.session_id : '';
+  const parentMode = readMode(sessionId);
+  if (!parentMode || parentMode === 'off') return;
+
+  const subagentMode = parentMode === 'build' ? 'normal' : parentMode;
+  inject(subagentMode);
 }
 
 process.stdin.on('data', chunk => { input += chunk; });
