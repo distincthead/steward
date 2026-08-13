@@ -1,0 +1,4 @@
+interface:
+  display_name: "Steward Prune"
+  short_description: "Find safely removable implementation complexity"
+  default_prompt: "Use $steward-prune to review this diff for removable complexity."

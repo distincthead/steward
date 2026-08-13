@@ -1,10 +1,10 @@
 {
-  "name": "ponytail",
-  "version": "4.9.0",
-  "description": "Lazy senior dev mode. Forces the simplest, shortest solution that actually works: YAGNI, stdlib first, no unrequested abstractions.",
+  "name": "steward",
+  "version": "0.1.0",
+  "description": "Phase-aware engineering policy: choose correctly, build no more than necessary, and harden by consequence.",
   "author": {
-    "name": "Dietrich Gebert",
-    "url": "https://github.com/DietrichGebert"
+    "name": "Distinct Head",
+    "url": "https://github.com/distincthead"
   },
-  "hooks": "./hooks/claude-codex-hooks.json"
+  "hooks": "./hooks/hooks.json"
 }

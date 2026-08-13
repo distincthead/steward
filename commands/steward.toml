@@ -1,0 +1,2 @@
+description = "Report or switch Steward mode (normal/build/off)"
+prompt = "Handle the Steward mode command: {{args}}. With no argument, report the current mode. Accept normal, build, off, or default <mode>. Build is only for bounded execution whose architecture, scope, and acceptance criteria are settled. Follow the steward skill and STEWARD.md; never reduce required behavior, hardening, or verification."

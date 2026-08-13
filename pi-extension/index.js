@@ -5,119 +5,116 @@ const {
   DEFAULT_MODE,
   RUNTIME_MODES,
   getDefaultMode,
-  getQuietStartup,
   getHideStatus,
-  normalizeMode,
-  normalizePersistedMode,
+  getQuietStartup,
   isDeactivationCommand,
+  normalizeMode,
   writeDefaultMode,
-} = require("../hooks/ponytail-config.js");
-const { getPonytailInstructions, filterSkillBodyForMode } = require("../hooks/ponytail-instructions.js");
+} = require("../hooks/steward-config.js");
+const { getStewardInstructions } = require("../hooks/steward-instructions.js");
 
-export { filterSkillBodyForMode };
 export const readDefaultMode = getDefaultMode;
 export const readQuietStartup = getQuietStartup;
+export { writeDefaultMode };
 
-const RUNTIME_MODE_LIST = RUNTIME_MODES.join("|");
-const PONYTAIL_COMMAND_DESCRIPTION = `Set mode: ${RUNTIME_MODE_LIST}. Commands: status, default <mode>`;
+const MODE_LIST = RUNTIME_MODES.join("|");
 
 export function resolveSessionMode(entries, fallbackMode = DEFAULT_MODE) {
-  const fallback = normalizePersistedMode(fallbackMode) || DEFAULT_MODE;
+  const fallback = normalizeMode(fallbackMode) || DEFAULT_MODE;
   if (!Array.isArray(entries)) return fallback;
 
-  for (let i = entries.length - 1; i >= 0; i -= 1) {
-    const entry = entries[i];
-    if (entry?.type !== "custom" || entry?.customType !== "ponytail-mode") continue;
-
-    const mode = normalizePersistedMode(entry?.data?.mode);
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    const entry = entries[index];
+    if (entry?.type !== "custom" || entry?.customType !== "steward-mode") continue;
+    const mode = normalizeMode(entry?.data?.mode);
     if (mode) return mode;
   }
 
   return fallback;
 }
 
-export function parsePonytailCommand(text, defaultMode = DEFAULT_MODE) {
-  const fallback = normalizePersistedMode(defaultMode) || DEFAULT_MODE;
-  const normalizedText = String(text || "").trim().toLowerCase();
+export function parseStewardCommand(text) {
+  const normalized = String(text || "").trim().toLowerCase();
+  if (!normalized || normalized === "status") return { type: "status" };
 
-  if (!normalizedText) {
-    return { type: "set-mode", mode: fallback === "off" ? "full" : fallback };
-  }
-
-  const [primary, secondary] = normalizedText.split(/\s+/);
-
-  if (primary === "status") return { type: "status" };
-
+  const [primary, secondary] = normalized.split(/\s+/);
   if (primary === "default") {
-    // ponytail: a default must be a runtime level; review is session-only (#377).
     const mode = normalizeMode(secondary);
-    return mode ? { type: "set-default", mode } : { type: "invalid", reason: "invalid-default-mode" };
+    return mode
+      ? { type: "set-default", mode }
+      : { type: "invalid", reason: "invalid-default-mode" };
   }
 
   const mode = normalizeMode(primary);
-  return mode ? { type: "set-mode", mode } : { type: "invalid", reason: "invalid-mode", mode: primary };
+  return mode
+    ? { type: "set-mode", mode }
+    : { type: "invalid", reason: "invalid-mode" };
 }
 
-export { writeDefaultMode };
-
-export default function ponytailExtension(pi) {
+export default function stewardExtension(pi) {
   let currentMode = DEFAULT_MODE;
   let configuredDefaultMode = getDefaultMode();
   let hideStatus = getHideStatus();
   let isActive = false;
-  let lastCtx = null;
+  let lastContext = null;
 
-  // -- Status bar --
-  function syncStatus(ctx) {
-    if (ctx) lastCtx = ctx;
-    const c = ctx || lastCtx;
-    // ponytail: hide the indicator but keep the ruleset active (#324).
-    if (hideStatus) return;
-    if (!c?.ui?.setStatus) return;
-    // ponytail: try/catch guards against pi-web theme proxy throwing before initTheme
+  function syncStatus(context) {
+    if (context) lastContext = context;
+    const currentContext = context || lastContext;
+    if (hideStatus || !currentContext?.ui?.setStatus) return;
+
     let theme;
-    try { theme = c.ui.theme; if (!theme?.fg) return; } catch { return; }
-    if (currentMode === "off") {
-      c.ui.setStatus("ponytail", "");
+    try {
+      theme = currentContext.ui.theme;
+      if (!theme?.fg) return;
+    } catch (_) {
       return;
     }
-    const levelIcons = { lite: "🌿", full: "⚡", ultra: "🔥" };
-    const icon = levelIcons[currentMode] || "";
-    const label = currentMode.toUpperCase();
-    const indicator = isActive ? theme.fg("accent", "●") : theme.fg("dim", "○");
-    c.ui.setStatus("ponytail", indicator + " 🐴 " + theme.fg("muted", "ponytail: ") + theme.fg("text", icon + " " + label));
+
+    if (currentMode === "off") {
+      currentContext.ui.setStatus("steward", "");
+      return;
+    }
+
+    const icons = { normal: "⚖", build: "◆" };
+    const activity = isActive ? theme.fg("accent", "●") : theme.fg("dim", "○");
+    const label = icons[currentMode] + " " + currentMode.toUpperCase();
+    currentContext.ui.setStatus(
+      "steward",
+      activity + " " + theme.fg("muted", "steward: ") + theme.fg("text", label),
+    );
   }
 
-  const setMode = (mode, ctx) => {
-    const normalized = normalizePersistedMode(mode);
+  function setMode(mode, context) {
+    const normalized = normalizeMode(mode);
     if (!normalized) return;
-
     currentMode = normalized;
-    pi.appendEntry("ponytail-mode", { mode: normalized });
-    syncStatus(ctx);
-    ctx?.ui?.notify?.(`Ponytail mode set to ${normalized}.`, "info");
-  };
+    pi.appendEntry("steward-mode", { mode: normalized });
+    syncStatus(context);
+    context?.ui?.notify?.(`Steward mode set to ${normalized}.`, "info");
+  }
 
-  const sendAlias = (skillName, args, ctx) => {
-    const normalized = String(args || "").trim();
-    const message = normalized ? `${skillName} ${normalized}` : skillName;
-
-    if (ctx?.isIdle?.() === false) {
+  function sendSkill(skillName, args, context) {
+    const tail = String(args || "").trim();
+    const message = tail ? `${skillName} ${tail}` : skillName;
+    if (context?.isIdle?.() === false) {
       pi.sendUserMessage(message, { deliverAs: "followUp" });
-      ctx?.ui?.notify?.(`${skillName} queued as follow-up.`, "info");
+      context?.ui?.notify?.(`${skillName} queued as follow-up.`, "info");
       return;
     }
-
     pi.sendUserMessage(message);
-  };
+  }
 
-  pi.registerCommand("ponytail", {
-    description: PONYTAIL_COMMAND_DESCRIPTION,
-    handler: async (args, ctx) => {
-      const parsed = parsePonytailCommand(args, configuredDefaultMode);
+  pi.registerCommand("steward", {
+    description: `Report or set mode: ${MODE_LIST}. Also: default <mode>`,
+    handler: async (args, context) => {
+      const parsed = parseStewardCommand(args);
 
       if (parsed.type === "status") {
-        ctx?.ui?.notify?.(`Ponytail: current ${currentMode} • default ${configuredDefaultMode}`, "info");
+        context?.ui?.notify?.(
+          `Steward: current ${currentMode} • default ${configuredDefaultMode}`,
+          "info",
+        );
         return;
       }
 
@@ -127,85 +124,60 @@ export default function ponytailExtension(pi) {
           if (written) {
             configuredDefaultMode = getDefaultMode();
             const message = configuredDefaultMode === written
-              ? `Default Ponytail mode set to ${written}.`
-              : `Saved default ${written}, but env override keeps default at ${configuredDefaultMode}.`;
-            ctx?.ui?.notify?.(message, "info");
+              ? `Default Steward mode set to ${written}.`
+              : `Saved default ${written}, but an environment override keeps ${configuredDefaultMode}.`;
+            context?.ui?.notify?.(message, "info");
           }
-        } catch (e) {
-          ctx?.ui?.notify?.(`Failed to save default mode: ${e.message}`, "error");
+        } catch (error) {
+          context?.ui?.notify?.(`Failed to save default mode: ${error.message}`, "error");
         }
         return;
       }
 
       if (parsed.type === "set-mode") {
-        setMode(parsed.mode, ctx);
+        setMode(parsed.mode, context);
         return;
       }
 
-      ctx?.ui?.notify?.("Unknown or unsupported /ponytail mode.", "warning");
+      context?.ui?.notify?.("Usage: /steward normal|build|off|default <mode>", "warning");
     },
   });
 
-  pi.registerCommand("ponytail-review", {
-    description: "Run /skill:ponytail-review",
-    handler: (_args, ctx) => sendAlias("/skill:ponytail-review", "", ctx),
-  });
-
-  pi.registerCommand("ponytail-audit", {
-    description: "Run /skill:ponytail-audit",
-    handler: (_args, ctx) => sendAlias("/skill:ponytail-audit", "", ctx),
-  });
-
-  pi.registerCommand("ponytail-gain", {
-    description: "Run /skill:ponytail-gain",
-    handler: (_args, ctx) => sendAlias("/skill:ponytail-gain", "", ctx),
-  });
-
-  pi.registerCommand("ponytail-debt", {
-    description: "Run /skill:ponytail-debt",
-    handler: (_args, ctx) => sendAlias("/skill:ponytail-debt", "", ctx),
-  });
-
-  pi.registerCommand("ponytail-help", {
-    description: "Run /skill:ponytail-help",
-    handler: (_args, ctx) => sendAlias("/skill:ponytail-help", "", ctx),
-  });
+  for (const skill of ["steward-prune", "steward-debt", "steward-help"]) {
+    pi.registerCommand(skill, {
+      description: `Run /skill:${skill}`,
+      handler: (args, context) => sendSkill(`/skill:${skill}`, args, context),
+    });
+  }
 
   pi.on("input", async (event) => {
     if (event?.source === "extension") return;
-
-    const text = String(event?.text || "");
-    if (currentMode !== "off" && isDeactivationCommand(text)) {
-      setMode("off");
-    }
+    if (currentMode !== "off" && isDeactivationCommand(event?.text)) setMode("off");
   });
 
-  pi.on("session_start", async (_event, ctx) => {
-    const entries = ctx?.sessionManager?.getBranch?.() || ctx?.sessionManager?.getEntries?.() || [];
+  pi.on("session_start", async (_event, context) => {
+    const entries = context?.sessionManager?.getBranch?.() ||
+      context?.sessionManager?.getEntries?.() || [];
     configuredDefaultMode = getDefaultMode();
     hideStatus = getHideStatus();
     currentMode = resolveSessionMode(entries, configuredDefaultMode);
-    syncStatus(ctx);
-    if (!getQuietStartup()) {
-      ctx?.ui?.notify?.(`Ponytail loaded: ${currentMode}`, "info");
-    }
+    syncStatus(context);
+    if (!getQuietStartup()) context?.ui?.notify?.(`Steward loaded: ${currentMode}`, "info");
   });
 
-  pi.on("agent_start", async (_event, ctx) => {
+  pi.on("agent_start", async (_event, context) => {
     isActive = true;
-    syncStatus(ctx);
+    syncStatus(context);
   });
 
-  pi.on("agent_end", async (_event, ctx) => {
+  pi.on("agent_end", async (_event, context) => {
     isActive = false;
-    syncStatus(ctx);
+    syncStatus(context);
   });
 
   pi.on("before_agent_start", async (event) => {
     if (!currentMode || currentMode === "off") return;
-    // Guard a null/undefined event or a missing systemPrompt: don't crash, and
-    // don't prepend the literal string "undefined" to the prompt (#439, #440).
     const base = event?.systemPrompt ? `${event.systemPrompt}\n\n` : "";
-    return { systemPrompt: `${base}${getPonytailInstructions(currentMode)}` };
+    return { systemPrompt: base + getStewardInstructions(currentMode) };
   });
 }

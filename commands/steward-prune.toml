@@ -1,0 +1,2 @@
+description = "Find safely removable post-implementation complexity"
+prompt = "Use the steward-prune skill on {{args}}. Default to the current diff when no target is supplied. Report only; apply changes only if the user explicitly asks."

@@ -1,0 +1,41 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/steward-activate.js\"",
+            "timeout": 5,
+            "statusMessage": "Loading Steward policy..."
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/steward-subagent.js\"",
+            "timeout": 5,
+            "statusMessage": "Loading Steward policy..."
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/steward-mode-tracker.js\"",
+            "timeout": 5,
+            "statusMessage": "Tracking Steward mode..."
+          }
+        ]
+      }
+    ]
+  }
+}

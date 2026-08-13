@@ -1,15 +1,15 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "ponytail",
-  "description": "Lazy senior dev mode for AI agents. The best code is the code you never wrote.",
+  "name": "steward",
+  "description": "Phase-aware engineering discipline for AI coding agents.",
   "owner": {
-    "name": "Dietrich Gebert",
-    "url": "https://github.com/DietrichGebert"
+    "name": "Distinct Head",
+    "url": "https://github.com/distincthead"
   },
   "plugins": [
     {
-      "name": "ponytail",
-      "description": "Forces the laziest solution that works. YAGNI, stdlib first, one line over fifty.",
+      "name": "steward",
+      "description": "Explore enough to choose correctly, build no more than necessary, and harden by consequence.",
       "source": "./",
       "category": "productivity"
     }

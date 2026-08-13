@@ -1,32 +1,29 @@
 {
-  "name": "ponytail",
-  "version": "4.9.0",
-  "description": "Lazy senior dev mode. Forces the simplest, shortest solution that actually works: YAGNI, stdlib first, no unrequested abstractions.",
+  "name": "steward",
+  "version": "0.1.0",
+  "description": "Phase-aware engineering policy: choose correctly, build no more than necessary, and harden by consequence.",
   "author": {
-    "name": "Dietrich Gebert",
-    "url": "https://github.com/DietrichGebert"
+    "name": "Distinct Head",
+    "url": "https://github.com/distincthead"
   },
-  "homepage": "https://github.com/DietrichGebert/ponytail",
-  "repository": "https://github.com/DietrichGebert/ponytail",
+  "homepage": "https://github.com/distincthead/steward",
+  "repository": "https://github.com/distincthead/steward",
   "license": "MIT",
-  "keywords": ["yagni", "minimalism", "code-review", "productivity"],
+  "keywords": ["engineering", "yagni", "architecture", "code-review", "productivity"],
   "skills": "./skills/",
-  "hooks": "./hooks/claude-codex-hooks.json",
   "interface": {
-    "displayName": "Ponytail",
-    "shortDescription": "Lazy senior developer mode",
-    "longDescription": "Prefer YAGNI, the standard library, native platform features, and the smallest correct implementation.",
-    "developerName": "Dietrich Gebert",
+    "displayName": "Steward",
+    "shortDescription": "Phase-aware engineering discipline",
+    "longDescription": "Explore enough to choose correctly, build no more than necessary, and harden according to consequence rather than code size.",
+    "developerName": "Distinct Head",
     "category": "Productivity",
     "capabilities": ["Instructions", "Lifecycle hooks"],
-    "websiteURL": "https://github.com/DietrichGebert/ponytail",
+    "websiteURL": "https://github.com/distincthead/steward",
     "defaultPrompt": [
-      "Use Ponytail mode for this task.",
-      "Review this diff for over-engineering.",
-      "Find the smallest correct implementation."
+      "Use Steward to guide this engineering task.",
+      "Use Steward Prune on this completed diff.",
+      "Find the least-complex coherent implementation."
     ],
-    "brandColor": "#111111",
-    "composerIcon": "./assets/logo.png",
-    "logo": "./assets/logo.png"
+    "brandColor": "#2F6B5F"
   }
 }

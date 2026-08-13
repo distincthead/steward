@@ -1,0 +1,4 @@
+interface:
+  display_name: "Steward"
+  short_description: "Phase-aware engineering without accidental complexity"
+  default_prompt: "Use $steward to guide this engineering task."

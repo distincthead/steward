@@ -1,14 +1,14 @@
 {
-  "name": "ponytail",
+  "name": "steward",
   "interface": {
-    "displayName": "Ponytail"
+    "displayName": "Steward"
   },
   "plugins": [
     {
-      "name": "ponytail",
+      "name": "steward",
       "source": {
         "source": "url",
-        "url": "https://github.com/DietrichGebert/ponytail.git",
+        "url": "https://github.com/distincthead/steward.git",
         "ref": "main"
       },
       "policy": {

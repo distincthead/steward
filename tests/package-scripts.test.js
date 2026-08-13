@@ -7,19 +7,17 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 
-test('root npm test covers bundled subprojects', () => {
-  const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-
-  assert.match(packageJson.scripts.test, /npm test --prefix pi-extension/);
-  assert.match(packageJson.scripts.test, /npm test --prefix ponytail-mcp/);
+test('root test covers policy, versions, Pi, and MCP', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.match(pkg.scripts.test, /check-policy-copies\.js/);
+  assert.match(pkg.scripts.test, /check-versions\.js/);
+  assert.match(pkg.scripts.test, /node --test tests\/\*\.test\.js/);
+  assert.match(pkg.scripts.test, /npm test --prefix pi-extension/);
+  assert.match(pkg.scripts.test, /npm test --prefix steward-mcp/);
 });
 
-test('CI installs MCP dependencies before root npm test', () => {
+test('CI installs locked Steward MCP dependencies before tests', () => {
   const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'test.yml'), 'utf8');
-
-  assert.match(workflow, /npm install --prefix ponytail-mcp/);
-  assert.ok(
-    workflow.indexOf('npm install --prefix ponytail-mcp') < workflow.indexOf('npm test'),
-    'MCP dependencies must be installed before the root test command runs',
-  );
+  assert.match(workflow, /npm ci --prefix steward-mcp/);
+  assert.ok(workflow.indexOf('npm ci --prefix steward-mcp') < workflow.indexOf('npm test'));
 });

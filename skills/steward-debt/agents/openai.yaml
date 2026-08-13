@@ -1,0 +1,4 @@
+interface:
+  display_name: "Steward Debt"
+  short_description: "Inventory deliberate simplifications and triggers"
+  default_prompt: "Use $steward-debt to inventory deliberate simplifications in this repository."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Steward Help"
+  short_description: "Steward modes, commands, and configuration"
+  default_prompt: "Use $steward-help to show me how Steward works."

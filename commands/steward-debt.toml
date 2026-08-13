@@ -1,0 +1,2 @@
+description = "Inventory deliberate steward simplifications"
+prompt = "Use the steward-debt skill on {{args}}. Default to the current repository when no target is supplied. Read and report only unless the user explicitly asks to persist a ledger."
