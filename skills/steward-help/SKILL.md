@@ -30,7 +30,14 @@ security work, and independent review.
 - `steward`: full engineering policy.
 - `steward-prune`: one-shot post-implementation complexity review.
 - `steward-debt`: inventory deliberate `steward:` simplifications.
+- `steward-statusline`: explicitly install, inspect, or remove Claude's
+  optional `(STEWARD:MODE)` badge without replacing another plugin.
 - `steward-help`: this reference.
+
+## Claude status line
+
+Use `/steward-statusline install|status|remove`. Installation is opt-in,
+composes with the existing shared status-line command, and is reversible.
 
 ## Configuration
 

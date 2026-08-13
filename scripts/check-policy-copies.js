@@ -69,7 +69,13 @@ for (const relativePath of supportedPaths.flatMap(filesUnder)) {
   }
 }
 
-const expectedSkills = ['steward', 'steward-debt', 'steward-help', 'steward-prune'];
+const expectedSkills = [
+  'steward',
+  'steward-debt',
+  'steward-help',
+  'steward-prune',
+  'steward-statusline',
+];
 const actualSkills = fs.readdirSync(path.join(root, 'skills'), { withFileTypes: true })
   .filter(entry => entry.isDirectory() && fs.existsSync(path.join(root, 'skills', entry.name, 'SKILL.md')))
   .map(entry => entry.name)

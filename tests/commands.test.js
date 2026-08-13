@@ -17,7 +17,13 @@ test('Pi registers the supported Steward command set', () => {
 });
 
 test('every supported command ships a Claude command file and skill', () => {
-  const expected = ['steward', 'steward-prune', 'steward-debt', 'steward-help'];
+  const expected = [
+    'steward',
+    'steward-prune',
+    'steward-debt',
+    'steward-statusline',
+    'steward-help',
+  ];
   for (const name of expected) {
     assert.ok(fs.existsSync(path.join(root, 'commands', `${name}.toml`)), `missing command ${name}`);
     assert.ok(fs.existsSync(path.join(root, 'skills', name, 'SKILL.md')), `missing skill ${name}`);

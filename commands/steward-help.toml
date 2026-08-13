@@ -1,2 +1,2 @@
-description = "Show Steward modes, commands, and configuration"
+description = "Show Steward modes, commands, status line, and configuration"
 prompt = "Use the steward-help skill. One-shot reference only: do not change mode, state files, or configuration."

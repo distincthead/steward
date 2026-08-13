@@ -62,6 +62,19 @@ session.
 Claude and Codex modes are isolated by session. Resume and compaction preserve
 the active mode; `/clear` starts fresh from the configured default.
 
+### Claude status line
+
+Steward can optionally show `(STEWARD:NORMAL)` or `(STEWARD:BUILD)` in Claude's
+status line. Off mode emits no Steward segment. Install it explicitly with
+`/steward-statusline install`; inspect it with `/steward-statusline status`;
+remove it with `/steward-statusline remove`.
+
+Claude exposes one shared status-line command. Steward therefore installs a
+stable, user-owned compositor that replays the same session input to the
+previous command and appends Steward's segment. Installation never edits the
+other command or its plugin, and removal restores the exact prior `statusLine`
+object. Steward does not take this shared setting automatically.
+
 ## Specialist skills
 
 - `steward-prune` is a bounded, post-implementation pressure test. It reports
@@ -139,6 +152,7 @@ reads. This provides normal policy without lifecycle hooks or mode state.
 | `/steward default <mode>` | Persist the default for new sessions. |
 | `/steward-prune [target]` | Report safely removable post-implementation complexity. |
 | `/steward-debt [target]` | Inventory deliberate simplification markers. |
+| `/steward-statusline install \| status \| remove` | Manage Claude's optional `(STEWARD:MODE)` badge. |
 | `/steward-help` | Show the compact reference. |
 
 ## Evaluation

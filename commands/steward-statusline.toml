@@ -1,0 +1,2 @@
+description = "Manage Steward's optional Claude status-line badge"
+prompt = "Use the steward-statusline skill for this Claude status-line operation: {{args}}. With no argument, report status. Accept install, status, or remove. Never alter another plugin's files, state, or configuration."

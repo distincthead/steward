@@ -1,0 +1,6 @@
+interface:
+  display_name: "Steward Status Line"
+  short_description: "Manage Steward's Claude status-line badge"
+  default_prompt: "Use $steward-statusline to install Steward's Claude status-line badge."
+policy:
+  allow_implicit_invocation: false

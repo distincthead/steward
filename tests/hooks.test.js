@@ -9,6 +9,7 @@ const { spawn } = require('child_process');
 
 const root = path.join(__dirname, '..');
 const config = require('../hooks/steward-config');
+const statuslineManager = require('../hooks/steward-statusline-manager');
 
 function sessionState(stateDir, sessionId) {
   const key = crypto.createHash('sha256').update(sessionId).digest('hex');
@@ -239,13 +240,52 @@ await withTemp('steward-claude-', async temp => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(fs.readFileSync(path.join(claudeDir, '.steward-active'), 'utf8'), 'normal');
   assert.match(result.stdout, /STEWARD MODE ACTIVE — normal/);
-  assert.match(result.stdout, /STATUSLINE SETUP AVAILABLE/);
-  assert.match(result.stdout, /steward-statusline\.js/);
-  assert.ok(fs.existsSync(path.join(claudeDir, '.steward-statusline-nudged')));
+  assert.match(result.stdout, /STATUSLINE AVAILABLE/);
+  assert.match(result.stdout, /\/steward-statusline install/);
+  assert.ok(fs.existsSync(path.join(claudeDir, '.steward-statusline-v2-nudged')));
 
   result = await run('steward-activate.js', env);
   assert.equal(result.status, 0, result.stderr);
-  assert.doesNotMatch(result.stdout, /STATUSLINE SETUP AVAILABLE/);
+  assert.doesNotMatch(result.stdout, /STATUSLINE AVAILABLE/);
+});
+
+await withTemp('steward-statusline-sync-', async temp => {
+  const claudeDir = path.join(temp, '.claude');
+  fs.mkdirSync(claudeDir, { recursive: true });
+  fs.writeFileSync(path.join(claudeDir, 'settings.json'), '{}');
+  const installed = statuslineManager.installStatusline(claudeDir);
+  fs.writeFileSync(installed.paths.scriptPath, 'stale');
+
+  const result = await run('steward-activate.js', {
+    HOME: temp,
+    USERPROFILE: temp,
+    CLAUDE_CONFIG_DIR: claudeDir,
+    STEWARD_DEFAULT_MODE: 'normal',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /STATUSLINE AVAILABLE/);
+  assert.match(fs.readFileSync(installed.paths.scriptPath, 'utf8'), /STEWARD_STATUSLINE_COMPOSING/);
+});
+
+await withTemp('steward-statusline-existing-', async temp => {
+  const claudeDir = path.join(temp, '.claude');
+  const settingsPath = path.join(claudeDir, 'settings.json');
+  const settings = {
+    statusLine: { type: 'command', command: 'existing-statusline' },
+  };
+  fs.mkdirSync(claudeDir, { recursive: true });
+  fs.writeFileSync(settingsPath, JSON.stringify(settings));
+
+  const result = await run('steward-activate.js', {
+    HOME: temp,
+    USERPROFILE: temp,
+    CLAUDE_CONFIG_DIR: claudeDir,
+    STEWARD_DEFAULT_MODE: 'normal',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /preserve and compose with your existing status-line command/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(settingsPath, 'utf8')), settings);
+  assert.equal(fs.existsSync(path.join(claudeDir, 'steward')), false);
 });
 
 await withTemp('steward-off-', async temp => {
@@ -284,7 +324,7 @@ await withTemp('steward-statusline-', async temp => {
     env,
     JSON.stringify({ session_id: 'status-build' }),
   );
-  assert.match(result.stdout, /\[STEWARD:BUILD\]/);
+  assert.match(result.stdout, /\(STEWARD:BUILD\)/);
 
   result = await run(
     'steward-statusline.js',
@@ -295,7 +335,7 @@ await withTemp('steward-statusline-', async temp => {
 
   fs.writeFileSync(path.join(claudeDir, '.steward-active'), 'normal');
   result = await run('steward-statusline.js', env);
-  assert.match(result.stdout, /\[STEWARD\]/);
+  assert.match(result.stdout, /\(STEWARD:NORMAL\)/);
 });
 
 await withTemp('steward-scope-', async temp => {

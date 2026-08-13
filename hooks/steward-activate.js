@@ -3,9 +3,10 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getDefaultMode, getClaudeDir, isShellSafe } = require('./steward-config');
+const { getDefaultMode, getClaudeDir } = require('./steward-config');
 const { getStewardInstructions } = require('./steward-instructions');
 const { isCodex, readMode, setMode, writeHookOutput } = require('./steward-runtime');
+const { syncManagedStatusline } = require('./steward-statusline-manager');
 
 const claudeDir = getClaudeDir();
 const settingsPath = path.join(claudeDir, 'settings.json');
@@ -28,6 +29,18 @@ function activate() {
 
   try { setMode(sessionId, mode); } catch (_) {}
 
+  let hasStatusline = false;
+  let stewardStatuslineInstalled = false;
+  if (!isCodex) try {
+    let settings = {};
+    if (fs.existsSync(settingsPath)) {
+      const raw = fs.readFileSync(settingsPath, 'utf8').replace(/^\uFEFF/, '');
+      settings = JSON.parse(raw);
+    }
+    hasStatusline = Boolean(settings.statusLine);
+    stewardStatuslineInstalled = syncManagedStatusline(settings.statusLine, claudeDir);
+  } catch (_) {}
+
   if (mode === 'off') {
     if (isCodex) writeHookOutput('SessionStart', 'off');
     return;
@@ -38,30 +51,13 @@ function activate() {
   // Claude can display the current mode through a statusline. Codex has its
   // own hook badge, so only native Claude receives this one-time setup hint.
   if (!isCodex) try {
-    let hasStatusline = false;
-    if (fs.existsSync(settingsPath)) {
-      const raw = fs.readFileSync(settingsPath, 'utf8').replace(/^\uFEFF/, '');
-      hasStatusline = Boolean(JSON.parse(raw).statusLine);
-    }
-
-    const nudgeFlagPath = path.join(claudeDir, '.steward-statusline-nudged');
-    if (!hasStatusline && !fs.existsSync(nudgeFlagPath)) {
+    const nudgeFlagPath = path.join(claudeDir, '.steward-statusline-v2-nudged');
+    if (!stewardStatuslineInstalled && !fs.existsSync(nudgeFlagPath)) {
       try { fs.writeFileSync(nudgeFlagPath, ''); } catch (_) {}
-      const scriptName = 'steward-statusline.js';
-      const scriptPath = path.join(__dirname, scriptName);
-
-      if (isShellSafe(scriptPath)) {
-        const command = `node "${scriptPath}"`;
-        const snippet = '"statusLine": { "type": "command", "command": ' +
-          JSON.stringify(command) + ' }';
-        output += '\n\nSTATUSLINE SETUP AVAILABLE: Steward includes a mode badge such as ' +
-          '[STEWARD] or [STEWARD:BUILD]. To enable it, add this to ' +
-          settingsPath + ': ' + snippet;
-      } else {
-        output += '\n\nSTATUSLINE SETUP AVAILABLE: Run ' + scriptName +
-          ' from Steward\'s hooks directory as a Claude statusLine command. ' +
-          'Configure the path manually because the install path requires shell-specific escaping.';
-      }
+      output += '\n\nSTATUSLINE AVAILABLE: Run /steward-statusline install to show ' +
+        '(STEWARD:NORMAL) or (STEWARD:BUILD). ' + (hasStatusline
+          ? 'Steward will preserve and compose with your existing status-line command.'
+          : 'Installation is explicit and reversible.');
     }
   } catch (_) {}
 
