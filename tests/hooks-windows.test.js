@@ -43,10 +43,10 @@ test('mode tracker exits when stdin remains open', async () => {
   assert.equal(code, 0);
 });
 
-test('Claude points at hooks.json and Codex uses default hook discovery', () => {
+test('Claude and Codex use default hooks.json discovery exactly once', () => {
   const claude = JSON.parse(fs.readFileSync(path.join(root, '.claude-plugin', 'plugin.json')));
   const codex = JSON.parse(fs.readFileSync(path.join(root, '.codex-plugin', 'plugin.json')));
-  assert.equal(claude.hooks, './hooks/hooks.json');
+  assert.equal(claude.hooks, undefined);
   assert.equal(codex.hooks, undefined);
   assert.ok(fs.existsSync(hooksPath));
 });

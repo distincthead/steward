@@ -1,10 +1,9 @@
 {
   "name": "steward",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Phase-aware engineering policy: choose correctly, build no more than necessary, and harden by consequence.",
   "author": {
     "name": "Distinct Head",
     "url": "https://github.com/distincthead"
-  },
-  "hooks": "./hooks/hooks.json"
+  }
 }

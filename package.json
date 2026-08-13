@@ -1,6 +1,6 @@
 {
   "name": "@distincthead/steward",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Phase-aware engineering discipline for Claude, Codex, Pi, MCP, and AGENTS.md consumers.",
   "keywords": ["steward", "claude-code", "codex", "pi-package", "pi", "mcp", "skills", "yagni"],
